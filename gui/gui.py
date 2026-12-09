@@ -1,3 +1,5 @@
+import subprocess
+import shutil
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
@@ -186,7 +188,27 @@ class GUI:
         return self.values[name]
 
     def choose_files(self):
-        videos_paths = filedialog.askopenfilenames(filetypes=[("Video files", ".mkv .mp4")], title=self.translate("Select files"))
+        start_dir = None or os.path.expanduser("~")
+
+        # Nur unter Linux: nativen Dialog versuchen
+        if sys.platform.startswith("linux"):
+
+            if shutil.which("zenity"):
+                result = subprocess.run(
+                    ["zenity", "--file-selection", "--multiple",
+                    "--separator=\n", "--filename", start_dir + os.sep,
+                    "--file-filter=Video files | *.mkv *.mp4 *.MKV *.MP4",
+                    "--title", self.translate("Select files")],
+                    capture_output=True, text=True,
+                )
+                videos_paths = tuple(result.stdout.splitlines()) if result.returncode == 0 else ()
+
+        else:
+        # Windows, macOS und Linux ohne kdialog/zenity: Tk-Dialog
+            videos_paths = filedialog.askopenfilenames(
+                filetypes=[("Video files", ".mkv .mp4")], title=self.translate("Select files"),
+                initialdir=start_dir,
+            )
         
         if videos_paths:
             for path in videos_paths:
