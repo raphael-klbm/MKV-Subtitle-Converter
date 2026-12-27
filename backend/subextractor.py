@@ -25,8 +25,12 @@ class SubExtractor:
         self.__extract_srt_subtitles()
 
     def __extract_metadata(self):
-        self.probe = os.popen(f"ffprobe \"{self.file_path}\" -of json -show_entries format:stream").read()
-        self.probe = json.loads(self.probe)
+        result = subprocess.run(["ffprobe", self.file_path, "-of", "json", "-show_entries", "format:stream"], capture_output=True, text=True)
+
+        if result.returncode != 0 or not result.stdout.strip():
+            raise RuntimeError(f"ffprobe fehlgeschlagen (exit {result.returncode}): {result.stderr.strip()}")
+        
+        self.probe = json.loads(result.stdout)
 
         self.subtitle_languages = []
         metadata_file = str(Path(self.config.get_datadir(), "metadata.txt"))

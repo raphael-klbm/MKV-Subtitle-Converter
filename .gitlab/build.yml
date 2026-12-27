@@ -30,7 +30,7 @@ workflow:
         darkdetect==0.8.0
         idna==3.7
         iso-639==0.4.5
-        numpy>=2.1.0
+        numpy==1.26.4
         opencv-python==4.9.0.80
         packaging==24.0
         pillow==12.2.0
@@ -132,7 +132,43 @@ build_deb_package:
   stage: build
   before_script:
     - python -m pip install --upgrade pip
-    - pip install babel==2.16.0 certifi==2024.2.2 chardet==5.2.0 charset-normalizer==3.3.2 colorama==0.4.6 darkdetect==0.8.0 idna==3.7 iso-639==0.4.5 "numpy>=2.1.0" opencv-python==4.9.0.80 packaging==24.0 pillow pysrt==1.1.2 pysubs2==1.6.1 pytesseract==0.3.10 requests==2.31.0 tesserocr==2.11.0 tqdm==4.66.2 urllib3==2.2.1 pyinstaller
+    - pip install babel==2.16.0 certifi==2024.2.2 chardet==5.2.0 charset-normalizer==3.3.2 colorama==0.4.6 darkdetect==0.8.0 idna==3.7 iso-639==0.4.5 numpy==1.26.4 opencv-python==4.9.0.80 packaging==24.0 pillow==12.2.0 pysrt==1.1.2 pysubs2==1.6.1 pytesseract==0.3.10 requests==2.31.0 tqdm==4.66.2 urllib3==2.2.1 tesserocr==2.11.0 pyinstaller
+
+    - $INSTALL_DIR = "$CI_PROJECT_DIR\tesseract_dist"
+    - $DEPS_SRC = "$CI_PROJECT_DIR\tesseract_src"
+    - New-Item -ItemType Directory -Force -Path $INSTALL_DIR, $DEPS_SRC | Out-Null
+
+    - curl.exe -fsSL https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz -o "$DEPS_SRC\zlib.tar.gz"
+    - tar.exe -xf "$DEPS_SRC\zlib.tar.gz" -C $DEPS_SRC
+    - cmake -S "$DEPS_SRC\zlib-1.3.1" -B "$DEPS_SRC\zlib-1.3.1\build" -A x64 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" -DCMAKE_PREFIX_PATH="$INSTALL_DIR" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON
+    - cmake --build "$DEPS_SRC\zlib-1.3.1\build" --config Release --target install --parallel
+
+    - curl.exe -fsSL https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.44.tar.gz -o "$DEPS_SRC\libpng.tar.gz"
+    - tar.exe -xf "$DEPS_SRC\libpng.tar.gz" -C $DEPS_SRC
+    - cmake -S "$DEPS_SRC\libpng-1.6.44" -B "$DEPS_SRC\libpng-1.6.44\build" -A x64 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" -DCMAKE_PREFIX_PATH="$INSTALL_DIR" -DCMAKE_BUILD_TYPE=Release -DZLIB_ROOT="$INSTALL_DIR" -DZLIB_INCLUDE_DIR="$INSTALL_DIR\include" -DPNG_SHARED=ON -DPNG_STATIC=OFF -DPNG_TESTS=OFF -DBUILD_SHARED_LIBS=ON
+    - cmake --build "$DEPS_SRC\libpng-1.6.44\build" --config Release --target install --parallel
+
+    - curl.exe -fsSL https://github.com/DanBloomberg/leptonica/archive/refs/tags/1.85.0.tar.gz -o "$DEPS_SRC\leptonica.tar.gz"
+    - tar.exe -xf "$DEPS_SRC\leptonica.tar.gz" -C $DEPS_SRC
+    - cmake -S "$DEPS_SRC\leptonica-1.85.0" -B "$DEPS_SRC\leptonica-1.85.0\build" -A x64 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" -DCMAKE_PREFIX_PATH="$INSTALL_DIR" -DCMAKE_BUILD_TYPE=Release -DSW_BUILD=OFF -DBUILD_PROG=OFF -DBUILD_SHARED_LIBS=ON
+    - cmake --build "$DEPS_SRC\leptonica-1.85.0\build" --config Release --target install --parallel
+
+    - curl.exe -fsSL https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.0.tar.gz -o "$DEPS_SRC\tesseract.tar.gz"
+    - tar.exe -xf "$DEPS_SRC\tesseract.tar.gz" -C $DEPS_SRC
+    - cmake -S "$DEPS_SRC\tesseract-5.5.0" -B "$DEPS_SRC\tesseract-5.5.0\build" -A x64 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" -DCMAKE_PREFIX_PATH="$INSTALL_DIR" -DBUILD_TRAINING_TOOLS=OFF -DSW_BUILD=OFF -DBUILD_SHARED_LIBS=ON -DOPENMP_BUILD=OFF
+    - cmake --build "$DEPS_SRC\tesseract-5.5.0\build" --config Release --target install --parallel
+
+    - $env:PATH = "$INSTALL_DIR\bin;$env:PATH"
+    - $env:INCLUDE = "$INSTALL_DIR\include;$INSTALL_DIR\include\leptonica;$INSTALL_DIR\include\tesseract;$env:INCLUDE"
+    - $env:LIBPATH = "$INSTALL_DIR\lib;$env:LIBPATH"
+    - $env:LIB = "$INSTALL_DIR\lib;$env:LIB"
+    - pip download --no-deps --no-binary=tesserocr tesserocr==2.11.0 -d $DEPS_SRC
+    - tar.exe -xf "$DEPS_SRC\tesserocr-2.11.0.tar.gz" -C $DEPS_SRC
+    - python -c "import sys; from pathlib import Path; p = Path(sys.argv[1]) / 'tesserocr-2.11.0' / 'setup.py'; p.write_text(p.read_text('utf-8').replace('/std:c17', '/std:c++17').replace('/std:c11', '/std:c++14'), 'utf-8')" "$DEPS_SRC"
+    - pip install "$DEPS_SRC\tesserocr-2.11.0"
+    - $TESSEROCR_PKG = python -c "import os, importlib.util; print(os.path.dirname(importlib.util.find_spec('tesserocr').origin))"
+    - Copy-Item "$INSTALL_DIR\bin\*.dll" -Destination $TESSEROCR_PKG -Force
+    - python -c "import tesserocr; print(tesserocr.tesseract_version())"
 
 build_windows_executable:
   extends:
@@ -191,7 +227,7 @@ build_windows_installer:
         darkdetect==0.8.0
         idna==3.7
         iso-639==0.4.5
-        numpy>=2.1.0
+        numpy==1.26.4
         opencv-python==4.9.0.80
         packaging==24.0
         pillow==12.2.0
@@ -277,4 +313,4 @@ build_arm64_deb_package:
     - cp mkv-subtitle-converter.deb mkv-subtitle-converter-$VERSION-aarch64.deb
   artifacts:
     paths:
-      - mkv-subtitle-converter-aarch64.deb
+      - mkv-subtitle-converter-$VERSION-aarch64.deb
