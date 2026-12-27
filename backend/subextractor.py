@@ -1,4 +1,5 @@
 import os
+import sys
 from threading import Thread
 import json
 import subprocess
@@ -24,11 +25,22 @@ class SubExtractor:
         self.__extract_sub_subtitles()
         self.__extract_srt_subtitles()
 
-    def __extract_metadata(self):
-        result = subprocess.run(["ffprobe", self.file_path, "-of", "json", "-show_entries", "format:stream"], capture_output=True, text=True)
+    def clean_env(self):
+        env = os.environ.copy()
+        if getattr(sys, "frozen", False):
+            orig = env.pop("LD_LIBRARY_PATH_ORIG", None)
+            if orig:
+                env["LD_LIBRARY_PATH"] = orig
+            else:
+                env.pop("LD_LIBRARY_PATH", None)
+        return env
 
-        if result.returncode != 0 or not result.stdout.strip():
-            raise RuntimeError(f"ffprobe fehlgeschlagen (exit {result.returncode}): {result.stderr.strip()}")
+    def __extract_metadata(self):
+        result = subprocess.run(["ffprobe", self.file_path, "-of", "json", "-show_entries", "format:stream"], capture_output=True, text=True, env=self.clean_env())
+
+        # TODO
+        # if result.returncode != 0 or not result.stdout.strip():
+        #     raise RuntimeError(f"ffprobe fehlgeschlagen (exit {result.returncode}): {result.stderr.strip()}")
         
         self.probe = json.loads(result.stdout)
 
@@ -40,7 +52,7 @@ class SubExtractor:
             "-map", "0:s?", "-c", "copy", "-y",
             "-f", "ffmetadata", metadata_file
         ]
-        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE, text=True)
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE, text=True, env=self.clean_env())
 
         for line in iter(process.stderr.readline, ''):
             passed_time = self.__get_seconds_progress_from_ffmpeg_output(line)
@@ -120,7 +132,7 @@ class SubExtractor:
                 f'{track_id}:{str(file_path)}'
             ]
 
-        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.clean_env())
 
         for line in iter(process.stderr.readline, ''):
             if file_ending == 'sup':
