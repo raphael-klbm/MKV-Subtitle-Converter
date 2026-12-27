@@ -1,5 +1,6 @@
 import os
 import shutil
+import sys
 from config import Config
 from controller.jobs import Jobs
 from controller.sub_formats import SubtitleFormats, SubtitleFileEndings
@@ -33,6 +34,16 @@ class SubMain:
 
         self.shared_dict['error_code'] = 0
         self.shared_dict['error_message'] = ''
+
+    def clean_env(self):
+        env = os.environ.copy()
+        if getattr(sys, "frozen", False):
+            orig = env.pop("LD_LIBRARY_PATH_ORIG", None)
+            if orig:
+                env["LD_LIBRARY_PATH"] = orig
+            else:
+                env.pop("LD_LIBRARY_PATH", None)
+        return env
 
     # estimate new file size based on size of new subtitles
     def calc_size(self) -> int:
@@ -84,8 +95,7 @@ class SubMain:
         # copy the codecs of video, audio and subtitle streams
         ffmpeg_cmd += ["-c", "copy", new_file_path]
 
-
-        process = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        process = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.clean_env())
 
         for line in iter(process.stderr.readline, ''):
             if "Timestamps are unset in a packet" in line:
