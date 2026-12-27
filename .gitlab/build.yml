@@ -132,7 +132,7 @@ build_deb_package:
   stage: build
   before_script:
     - python -m pip install --upgrade pip
-    - pip install babel==2.16.0 certifi==2024.2.2 chardet==5.2.0 charset-normalizer==3.3.2 colorama==0.4.6 darkdetect==0.8.0 idna==3.7 iso-639==0.4.5 numpy==1.26.4 opencv-python==4.9.0.80 packaging==24.0 pillow==12.2.0 pysrt==1.1.2 pysubs2==1.6.1 pytesseract==0.3.10 requests==2.31.0 tqdm==4.66.2 urllib3==2.2.1 tesserocr==2.11.0 pyinstaller
+    - pip install babel==2.16.0 certifi==2024.2.2 chardet==5.2.0 charset-normalizer==3.3.2 colorama==0.4.6 darkdetect==0.8.0 idna==3.7 iso-639==0.4.5 numpy==1.26.4 opencv-python==4.9.0.80 packaging==24.0 pillow==12.2.0 pysrt==1.1.2 pysubs2==1.6.1 pytesseract==0.3.10 requests==2.31.0 tqdm==4.66.2 urllib3==2.2.1 pyinstaller
 
     - $INSTALL_DIR = "$CI_PROJECT_DIR\tesseract_dist"
     - $DEPS_SRC = "$CI_PROJECT_DIR\tesseract_src"
