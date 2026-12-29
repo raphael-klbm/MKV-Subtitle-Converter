@@ -51,7 +51,7 @@ class Config:
         settings[self.Settings.LANGUAGE] = 'en_US'
         settings[self.Settings.FIRST_START] = True
         settings[self.Settings.THEME] = 'Light'
-        settings[self.Settings.OCR_BACKEND] = 'tesserocr'
+        settings[self.Settings.OCR_BACKEND] = 'pytesseract'
         settings[self.Settings.OCR_LANG_PATH] = ''
 
         self.save_settings(settings)
