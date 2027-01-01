@@ -112,12 +112,19 @@ class TestCheckSrt:
         assert "W|th" not in content
         assert "WIth" in content  # | -> I, so W|th becomes WIth
 
-    @pytest.mark.xfail(reason="BUG: srtchecker iterates `range(len(lines) - 1)` so the last line's pipes are never replaced", strict=True)
     def test_pipe_on_last_line_is_replaced(self, srt_file):
-        # When the bug is fixed, remove the xfail marker and rename to
-        # test_pipe_on_last_line_is_replaced. The expected correct behavior:
         path = srt_file(["1\n00:00:01,000 --> 00:00:02,000\nH|I\n"])
         srtchecker.check_srt(path, silent=True)
         content = open(path, encoding="utf8").read()
         assert "H|I" not in content
         assert "HII" in content
+
+    def test_pipe_on_last_line_without_newline(self, srt_file):
+        path = srt_file(["1\n00:00:01,000 --> 00:00:02,000\nH|I"])
+        srtchecker.check_srt(path, silent=True)
+        assert open(path, encoding="utf8").read().endswith("HII")
+
+    def test_blank_line_before_last_nonempty_line(self, srt_file):
+        path = srt_file(["1\n00:00:01,000 --> 00:00:02,000\nHello\n\n2"])
+        srtchecker.check_srt(path, silent=True)
+        assert open(path, encoding="utf8").read().endswith("\n\n2")

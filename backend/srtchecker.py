@@ -6,11 +6,11 @@ def check_srt(srt_file: str, silent: bool = False):
 
     replaced_i = 0
 
-    for index in range(len(lines) - 1):
-        if lines[index] == "\n" and lines[index + 1] == "\n":
+    for index in range(len(lines)):
+        if index + 1 < len(lines) and lines[index] == "\n" and lines[index + 1] == "\n":
             if not silent:
                 logging.warning(f"Two empty lines at line {index + 1} in {srt_file} probably because OCR failed to recognize the text.")
-        elif lines[index] == "\n" and lines[index + 2][:-1].isnumeric():
+        elif index + 2 < len(lines) and lines[index] == "\n" and lines[index + 2][:-1].isnumeric():
             if not silent:
                 logging.warning(f"No text for subtitle #{int(lines[index + 1]) - 1} at line {index + 1} in {srt_file}.")
         elif '|' in lines[index]:
