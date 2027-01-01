@@ -146,7 +146,7 @@ class SubtitleConverter:
         # building SRT file from DisplaySets
         sub_text = ""
         sub_start = 0
-        sub_index = 0
+        sub_index = 1
         im = ImageMaker(self.text_brightness_diff)
         progress_bar = tqdm(all_sets, unit=" ds")
 
@@ -246,7 +246,7 @@ class SubtitleConverter:
         # building SRT file from DisplaySets
         sub_text = ""
         sub_start = 0
-        sub_index = 0
+        sub_index = 1
 
         with self.init_ocr(lang) as ocr:
             for pack in tqdm(vob_sub_merged_pack_list):
